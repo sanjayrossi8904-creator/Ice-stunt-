@@ -1,0 +1,327 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() >= 4 && c.size() <= 9 && c.matches('^#[0-9a-fA-F]{6,8}$');
+    }
+
+    function isNormCoord(v) {
+      return v is number && v >= 0.04 && v <= 0.96;
+    }
+
+    function isHudScale(v) {
+      return v is number && v >= 0.30 && v <= 1.50;
+    }
+
+    function isHudAlpha(v) {
+      return v is number && v >= 0.10 && v <= 1.00;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validators ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+        isValidHexColor(data.skaterColor) &&
+        data.sensitivityPreset in ['LOW', 'MEDIUM', 'HIGH', 'CUSTOM'] &&
+        data.cameraSensitivity is int && data.cameraSensitivity >= 1 && data.cameraSensitivity <= 100 &&
+        data.joystickSensitivity is int && data.joystickSensitivity >= 1 && data.joystickSensitivity <= 100 &&
+        data.horizontalSensitivity is int && data.horizontalSensitivity >= 1 && data.horizontalSensitivity <= 100 &&
+        data.verticalSensitivity is int && data.verticalSensitivity >= 1 && data.verticalSensitivity <= 100 &&
+        data.buttonSizePercent is int && data.buttonSizePercent >= 30 && data.buttonSizePercent <= 150 &&
+        data.cameraFollowSensitivity is int && data.cameraFollowSensitivity >= 1 && data.cameraFollowSensitivity <= 100 &&
+        data.skatingAccelSensitivity is int && data.skatingAccelSensitivity >= 1 && data.skatingAccelSensitivity <= 100 &&
+        data.cameraDistance is number && data.cameraDistance >= 3.0 && data.cameraDistance <= 12.0 &&
+        data.cameraHeight is number && data.cameraHeight >= 1.5 && data.cameraHeight <= 7.0 &&
+        data.driftAssistEnabled is bool &&
+        data.graphicsPreset in ['LOW', 'MEDIUM', 'HIGH'] &&
+        data.fpsCap in [30, 60] &&
+        data.activeHudSlot in [1, 2, 3] &&
+        data.createdAt is timestamp &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHudSlot(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.slotIndex in [1, 2, 3] &&
+        data.handedness in ['RIGHT', 'LEFT'] &&
+        data.actionSpacing is number && data.actionSpacing >= 0.0 && data.actionSpacing <= 48.0 &&
+        isNormCoord(data.joystickX) && isNormCoord(data.joystickY) &&
+        isHudScale(data.joystickScale) && isHudAlpha(data.joystickAlpha) &&
+        isNormCoord(data.jumpX) && isNormCoord(data.jumpY) &&
+        isHudScale(data.jumpScale) && isHudAlpha(data.jumpAlpha) &&
+        isNormCoord(data.downX) && isNormCoord(data.downY) &&
+        isHudScale(data.downScale) && isHudAlpha(data.downAlpha) &&
+        isNormCoord(data.frontX) && isNormCoord(data.frontY) &&
+        isHudScale(data.frontScale) && isHudAlpha(data.frontAlpha) &&
+        isNormCoord(data.fastX) && isNormCoord(data.fastY) &&
+        isHudScale(data.fastScale) && isHudAlpha(data.fastAlpha) &&
+        data.createdAt is timestamp &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoom(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.trackId in ['GLACIER', 'AURORA', 'FROSTPEAK'] &&
+        data.laps is int && data.laps >= 1 && data.laps <= 5 &&
+        data.status in ['LOBBY', 'RACING', 'FINISHED'] &&
+        data.fillWithAiBots is bool &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 8 &&
+        data.memberUids[0] is string &&
+        data.maxPlayers == 8 &&
+        (!('raceStartedAt' in data) || data.raceStartedAt == null || isValidTimestamp(data.raceStartedAt)) &&
+        data.createdAt is timestamp &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoomPlayer(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.roomOwnerId is string && data.roomOwnerId.size() >= 1 && data.roomOwnerId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+        isValidHexColor(data.skaterColor) &&
+        data.ready is bool &&
+        data.progressMeters is number && data.progressMeters >= 0.0 && data.progressMeters <= 50000.0 &&
+        data.currentLap is int && data.currentLap >= 1 && data.currentLap <= 6 &&
+        data.finished is bool &&
+        data.finishTimeMs is int && data.finishTimeMs >= 0 && data.finishTimeMs <= 3600000 &&
+        data.speedKmh is number && data.speedKmh >= 0.0 && data.speedKmh <= 250.0 &&
+        data.connectionState in ['ONLINE', 'RECONNECTING', 'DISCONNECTED'] &&
+        data.lastHeartbeatMs is int && data.lastHeartbeatMs >= 0 &&
+        data.createdAt is timestamp &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'skaterColor', 'sensitivityPreset',
+          'cameraSensitivity', 'joystickSensitivity', 'horizontalSensitivity',
+          'verticalSensitivity', 'buttonSizePercent', 'cameraFollowSensitivity',
+          'skatingAccelSensitivity', 'cameraDistance', 'cameraHeight',
+          'driftAssistEnabled', 'graphicsPreset', 'fpsCap', 'activeHudSlot',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'skaterColor', 'sensitivityPreset',
+          'cameraSensitivity', 'joystickSensitivity', 'horizontalSensitivity',
+          'verticalSensitivity', 'buttonSizePercent', 'cameraFollowSensitivity',
+          'skatingAccelSensitivity', 'cameraDistance', 'cameraHeight',
+          'driftAssistEnabled', 'graphicsPreset', 'fpsCap', 'activeHudSlot',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'skaterColor', 'sensitivityPreset',
+          'cameraSensitivity', 'joystickSensitivity', 'horizontalSensitivity',
+          'verticalSensitivity', 'buttonSizePercent', 'cameraFollowSensitivity',
+          'skatingAccelSensitivity', 'cameraDistance', 'cameraHeight',
+          'driftAssistEnabled', 'graphicsPreset', 'fpsCap', 'activeHudSlot',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /hudSlots/{slotId} {
+        allow get: if isValidId(userId) && isValidId(slotId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(slotId) &&
+          slotId in ['slot_1', 'slot_2', 'slot_3'] &&
+          isOwner(userId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll([
+            'userId', 'slotIndex', 'handedness', 'actionSpacing',
+            'joystickX', 'joystickY', 'joystickScale', 'joystickAlpha',
+            'jumpX', 'jumpY', 'jumpScale', 'jumpAlpha',
+            'downX', 'downY', 'downScale', 'downAlpha',
+            'frontX', 'frontY', 'frontScale', 'frontAlpha',
+            'fastX', 'fastY', 'fastScale', 'fastAlpha',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'slotIndex', 'handedness', 'actionSpacing',
+            'joystickX', 'joystickY', 'joystickScale', 'joystickAlpha',
+            'jumpX', 'jumpY', 'jumpScale', 'jumpAlpha',
+            'downX', 'downY', 'downScale', 'downAlpha',
+            'frontX', 'frontY', 'frontScale', 'frontAlpha',
+            'fastX', 'fastY', 'fastScale', 'fastAlpha',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidHudSlot(incoming());
+
+        allow update: if isValidId(userId) && isValidId(slotId) &&
+          isOwner(userId) &&
+          isValidHudSlot(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().slotIndex == existing().slotIndex &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'handedness', 'actionSpacing',
+            'joystickX', 'joystickY', 'joystickScale', 'joystickAlpha',
+            'jumpX', 'jumpY', 'jumpScale', 'jumpAlpha',
+            'downX', 'downY', 'downScale', 'downAlpha',
+            'frontX', 'frontY', 'frontScale', 'frontAlpha',
+            'fastX', 'fastY', 'fastScale', 'fastAlpha',
+            'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(slotId) && isOwner(userId);
+      }
+    }
+
+    match /rooms/{roomCode} {
+      // Exact 6-char private code lookup allowed for signed-in users so friends can join
+      allow get: if isSignedIn() && isValidRoomCode(roomCode);
+      // Listing strictly restricted to rooms the user belongs to (never blanket enumeration)
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidRoomCode(roomCode) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'LOBBY' &&
+        incoming().memberUids.size() == 1 &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().keys().hasAll([
+          'ownerId', 'trackId', 'laps', 'status', 'fillWithAiBots',
+          'memberUids', 'maxPlayers', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'trackId', 'laps', 'status', 'fillWithAiBots',
+          'memberUids', 'maxPlayers', 'raceStartedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidRoom(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidRoomCode(roomCode) &&
+        isValidRoom(incoming()) &&
+        existing().status != 'FINISHED' &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().maxPlayers == existing().maxPlayers &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action 1: Room owner updates lobby settings, kicks members, starts or finishes race
+          (request.auth.uid == existing().ownerId &&
+            incoming().ownerId in incoming().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'trackId', 'laps', 'fillWithAiBots', 'status', 'raceStartedAt', 'memberUids', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Authenticated player joins an open lobby room (up to 8 players)
+          (existing().status == 'LOBBY' &&
+            existing().memberUids.size() < 8 &&
+            !(request.auth.uid in existing().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+            incoming().memberUids.hasAll(existing().memberUids) &&
+            request.auth.uid in incoming().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+          ) ||
+          // Action 3: Non-owner member leaves the room
+          (request.auth.uid in existing().memberUids &&
+            request.auth.uid != existing().ownerId &&
+            incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+            !(request.auth.uid in incoming().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidRoomCode(roomCode) && request.auth.uid == existing().ownerId;
+
+      match /players/{playerId} {
+        function roomData() {
+          return get(/databases/$(database)/documents/rooms/$(roomCode)).data;
+        }
+
+        allow get: if isSignedIn() && isValidRoomCode(roomCode) && isValidId(playerId) &&
+          request.auth.uid in roomData().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in roomData().memberUids;
+
+        allow create: if isSignedIn() &&
+          isValidRoomCode(roomCode) &&
+          isValidId(playerId) &&
+          request.auth.uid == playerId &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll([
+            'userId', 'roomOwnerId', 'displayName', 'skaterColor', 'ready',
+            'progressMeters', 'currentLap', 'finished', 'finishTimeMs',
+            'speedKmh', 'connectionState', 'lastHeartbeatMs', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'roomOwnerId', 'displayName', 'skaterColor', 'ready',
+            'progressMeters', 'currentLap', 'finished', 'finishTimeMs',
+            'speedKmh', 'connectionState', 'lastHeartbeatMs', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidRoomPlayer(incoming()) &&
+          incoming().roomOwnerId == roomData().ownerId &&
+          request.auth.uid in roomData().memberUids;
+
+        allow update: if isSignedIn() &&
+          isValidRoomCode(roomCode) &&
+          isValidId(playerId) &&
+          isValidRoomPlayer(incoming()) &&
+          request.auth.uid == existing().userId &&
+          incoming().userId == existing().userId &&
+          incoming().roomOwnerId == existing().roomOwnerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'skaterColor', 'ready',
+            'progressMeters', 'currentLap', 'finished', 'finishTimeMs',
+            'speedKmh', 'connectionState', 'lastHeartbeatMs', 'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() &&
+          isValidRoomCode(roomCode) &&
+          isValidId(playerId) &&
+          (request.auth.uid == existing().userId || request.auth.uid == existing().roomOwnerId);
+      }
+    }
+  }
+}

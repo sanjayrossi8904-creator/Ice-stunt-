@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Glowing speed-skate swoosh arc -->
+    <path
+        android:fillColor="#33E8FF"
+        android:pathData="M22,74 C36,80 62,79 84,61 L88,65 C65,86 35,88 18,79 Z" />
+    <!-- Amber nitro accent trail -->
+    <path
+        android:fillColor="#FF9F2E"
+        android:pathData="M28,67 C42,72 60,71 76,58 L79,61 C61,76 41,77 25,71 Z" />
+    <!-- Stylized speed skate boot silhouette -->
+    <path
+        android:fillColor="#F0F9FF"
+        android:pathData="M34,34 L48,30 L52,50 L74,50 C77,50 79,53 78,56 L76,61 L31,61 L29,56 L35,44 Z" />
+    <!-- Steel racing blade -->
+    <path
+        android:fillColor="#89F0FF"
+        android:pathData="M28,63 L80,63 L83,66 L26,66 Z" />
+    <!-- Forward lightning spark -->
+    <path
+        android:fillColor="#33E8FF"
+        android:pathData="M62,28 L57,38 L64,38 L58,47 L71,35 L64,35 Z" />
+</vector>

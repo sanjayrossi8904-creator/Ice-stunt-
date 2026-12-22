@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Persisted player sensitivity, graphics, camera, and control preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Skater display name shown in multiplayer rooms." },
+        "skaterColor": { "type": "string", "description": "Hex accent color for the skater suit (#RRGGBB)." },
+        "sensitivityPreset": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CUSTOM"] },
+        "cameraSensitivity": { "type": "integer" },
+        "joystickSensitivity": { "type": "integer" },
+        "horizontalSensitivity": { "type": "integer" },
+        "verticalSensitivity": { "type": "integer" },
+        "buttonSizePercent": { "type": "integer" },
+        "cameraFollowSensitivity": { "type": "integer" },
+        "skatingAccelSensitivity": { "type": "integer" },
+        "cameraDistance": { "type": "number" },
+        "cameraHeight": { "type": "number" },
+        "driftAssistEnabled": { "type": "boolean" },
+        "graphicsPreset": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "fpsCap": { "type": "integer", "enum": [30, 60] },
+        "activeHudSlot": { "type": "integer", "enum": [1, 2, 3] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "skaterColor",
+        "sensitivityPreset",
+        "cameraSensitivity",
+        "joystickSensitivity",
+        "horizontalSensitivity",
+        "verticalSensitivity",
+        "buttonSizePercent",
+        "cameraFollowSensitivity",
+        "skatingAccelSensitivity",
+        "cameraDistance",
+        "cameraHeight",
+        "driftAssistEnabled",
+        "graphicsPreset",
+        "fpsCap",
+        "activeHudSlot",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HudSlot": {
+      "title": "HudSlot",
+      "description": "Free Fire-style custom HUD control layout slot (1-3) storing normalized screen coordinates, scale, and opacity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "slotIndex": { "type": "integer", "enum": [1, 2, 3] },
+        "handedness": { "type": "string", "enum": ["RIGHT", "LEFT"] },
+        "actionSpacing": { "type": "number" },
+        "joystickX": { "type": "number" },
+        "joystickY": { "type": "number" },
+        "joystickScale": { "type": "number" },
+        "joystickAlpha": { "type": "number" },
+        "jumpX": { "type": "number" },
+        "jumpY": { "type": "number" },
+        "jumpScale": { "type": "number" },
+        "jumpAlpha": { "type": "number" },
+        "downX": { "type": "number" },
+        "downY": { "type": "number" },
+        "downScale": { "type": "number" },
+        "downAlpha": { "type": "number" },
+        "frontX": { "type": "number" },
+        "frontY": { "type": "number" },
+        "frontScale": { "type": "number" },
+        "frontAlpha": { "type": "number" },
+        "fastX": { "type": "number" },
+        "fastY": { "type": "number" },
+        "fastScale": { "type": "number" },
+        "fastAlpha": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "slotIndex",
+        "handedness",
+        "actionSpacing",
+        "joystickX",
+        "joystickY",
+        "joystickScale",
+        "joystickAlpha",
+        "jumpX",
+        "jumpY",
+        "jumpScale",
+        "jumpAlpha",
+        "downX",
+        "downY",
+        "downScale",
+        "downAlpha",
+        "frontX",
+        "frontY",
+        "frontScale",
+        "frontAlpha",
+        "fastX",
+        "fastY",
+        "fastScale",
+        "fastAlpha",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RaceRoom": {
+      "title": "RaceRoom",
+      "description": "Private 8-player multiplayer race lobby keyed by 6-character room code.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "trackId": { "type": "string", "enum": ["GLACIER", "AURORA", "FROSTPEAK"] },
+        "laps": { "type": "integer" },
+        "status": { "type": "string", "enum": ["LOBBY", "RACING", "FINISHED"] },
+        "fillWithAiBots": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "maxPlayers": { "type": "integer" },
+        "raceStartedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "trackId",
+        "laps",
+        "status",
+        "fillWithAiBots",
+        "memberUids",
+        "maxPlayers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Live lobby readiness and in-race sync state for a single player inside a private room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "roomOwnerId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "skaterColor": { "type": "string" },
+        "ready": { "type": "boolean" },
+        "progressMeters": { "type": "number" },
+        "currentLap": { "type": "integer" },
+        "finished": { "type": "boolean" },
+        "finishTimeMs": { "type": "integer" },
+        "speedKmh": { "type": "number" },
+        "connectionState": { "type": "string", "enum": ["ONLINE", "RECONNECTING", "DISCONNECTED"] },
+        "lastHeartbeatMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "roomOwnerId",
+        "displayName",
+        "skaterColor",
+        "ready",
+        "progressMeters",
+        "currentLap",
+        "finished",
+        "finishTimeMs",
+        "speedKmh",
+        "connectionState",
+        "lastHeartbeatMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated player settings and skater profile."
+    },
+    "/users/{userId}/hudSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/HudSlot" },
+      "description": "Three saved custom Free Fire-style HUD layout slots per player."
+    },
+    "/rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/RaceRoom" },
+      "description": "Private 6-character alphanumeric multiplayer rooms supporting up to 8 real players."
+    },
+    "/rooms/{roomCode}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Per-player readiness, telemetry, heartbeat, and race progress inside a private room."
+    }
+  }
+}

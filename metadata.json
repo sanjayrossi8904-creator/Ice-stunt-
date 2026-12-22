@@ -1,0 +1,6 @@
+{
+  "name": "Ice Skating Rush",
+  "description": "3D ice skating racing game with Free Fire-style HUD editor, live sensitivity tuning, private multiplayer rooms, graphics presets, and smart skating assists.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
